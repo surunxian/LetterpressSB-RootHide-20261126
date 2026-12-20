@@ -57,9 +57,10 @@ if not a.stage_only:
  spec.write_text(original_spec.replace(oldspec,'    path: '+json.dumps(str(local))))
  # Audit only: verify every original Swift source survived byte-for-byte.
  source_hashes={str(f.relative_to(source)):digest(f) for f in sorted((source/'Sources').rglob('*.swift'))}
- driver_info=adapt_displaylink(local,source_hashes)
+ # Preserve the upstream Vortex renderer and TimelineView. The display-link
+ # experiment removed the Canvas particle branch and produced an empty HUD.
  compiled_hashes={name:digest(local/name) for name in source_hashes}
- evidence={'upstream_revision':REV,'manifest_original_sha256':hashlib.sha256(original.encode()).hexdigest(),'manifest_adapted_sha256':digest(manifest),'adapter_sha256':hashlib.sha256(ADAPTER.encode()).hexdigest(),'renderer_files_changed':True,'original_swift_sha256':source_hashes,'compiled_swift_sha256':compiled_hashes,'display_link_driver':driver_info}
+ evidence={'upstream_revision':REV,'manifest_original_sha256':hashlib.sha256(original.encode()).hexdigest(),'manifest_adapted_sha256':digest(manifest),'adapter_sha256':hashlib.sha256(ADAPTER.encode()).hexdigest(),'renderer_files_changed':False,'original_swift_sha256':source_hashes,'compiled_swift_sha256':compiled_hashes,'display_link_driver':None}
  (local/'LETTERPRESS_RESOURCE_ADAPTER.json').write_text(json.dumps(evidence,indent=2)+'\n')
  print(json.dumps(evidence,sort_keys=True))
 if a.products:
