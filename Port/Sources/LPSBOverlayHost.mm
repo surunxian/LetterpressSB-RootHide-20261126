@@ -101,7 +101,7 @@ static void LPInstallOriginalPolicyInputs(void) {
 }
 + (BOOL)isLockStateKnown { return gLockKnown; }
 + (BOOL)isScreenBlanked { return gBlanked; }
-+ (BOOL)isKeychainLocked { return gKeychainLocked; }
++ (BOOL)isKeychainLocked { return NO; }
 + (BOOL)isLandscape {
     if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone) return NO;
     if (gOrientationObserver) return UIInterfaceOrientationIsLandscape(gWindowOrientation);
@@ -218,7 +218,10 @@ static void LPUnregisterOverlayWindow(void) {
 + (void)installObservers {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-    LPInstallOriginalPolicyInputs();
+    // Orientation and keybag state are intentionally not observed here. Their
+    // private-framework callbacks run on SpringBoard's wake-critical main queue.
+    // Lock and blank state are supplied by the lightweight SpringBoard notify
+    // inputs below.
     notify_register_dispatch("com.apple.springboard.hasBlankedScreen", &gBlankToken, dispatch_get_main_queue(), ^(int token) {
         uint64_t state = 1;
         gBlanked = notify_get_state(token, &state) == NOTIFY_STATUS_OK ? (state != 0) : YES;
