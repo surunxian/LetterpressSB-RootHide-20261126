@@ -299,10 +299,13 @@ static void LPUnregisterOverlayWindow(void) {
     @try {
     Class plugin = NSClassFromString(@"LPSBPlugin");
     SEL refreshSelector = NSSelectorFromString(@"refresh");
-    // Blank is hide-only, never an inference about lock state. Keep an existing
-    // window idle; initial bootstrap still prewarms the root (not on first wake).
-    if (gBlanked && gWindow) {
-        if (!gWindow.rootViewController.view.hidden) gWindow.rootViewController.view.hidden = YES;
+    // A blank screen must never trigger first-time HUD construction. Creating
+    // SwiftUI/Vortex and registering the overlay window here blocks SpringBoard's
+    // wake path. An existing window is merely kept hidden until the screen is on.
+    if (gBlanked) {
+        if (gWindow && gWindow.rootViewController) {
+            gWindow.rootViewController.view.hidden = YES;
+        }
         if ([plugin respondsToSelector:refreshSelector]) {
             ((void (*)(id, SEL))objc_msgSend)(plugin, refreshSelector);
         }
@@ -344,7 +347,9 @@ static void LPSBBootstrap(NSUInteger attemptsRemaining) {
 }
 
 __attribute__((constructor)) static void LPSBConstructor(void) {
+    // Do not repeatedly build a SpringBoard HUD on the main queue during boot.
+    // Scene/lock/blank notifications call refreshVisibility when appropriate.
     dispatch_async(dispatch_get_main_queue(), ^{
-        LPSBBootstrap(30); // Bounded launch retries; later events can also recreate the window.
+        [LPSBOverlayHost installObservers];
     });
 }
